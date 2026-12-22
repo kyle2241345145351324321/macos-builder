@@ -1,0 +1,97 @@
+on:
+  workflow_call:
+    inputs:
+      submodule-refs:
+        type: string
+        default: "[]"
+      mcpelauncher-repo:
+        type: string
+        default: https://github.com/minecraft-linux/mcpelauncher-manifest
+      mcpelauncher-ref:
+        type: string
+        default: ${{ github.repository == 'minecraft-linux/mcpelauncher-manifest' && (github.sha || github.ref) || 'ng' }}
+      mcpelauncher-ui-repo:
+        type: string
+        default: https://github.com/minecraft-linux/mcpelauncher-ui-manifest
+      mcpelauncher-ui-ref:
+        type: string
+        default: ${{ github.repository == 'minecraft-linux/mcpelauncher-ui-manifest' && (github.sha || github.ref) || 'ng' }}
+      msa-repo:
+        type: string
+        default: https://github.com/minecraft-linux/msa-manifest
+      msa-ref:
+        type: string
+        default: ${{ github.repository == 'minecraft-linux/msa-manifest' && (github.sha || github.ref) || 'master' }}
+      MacOSX1014sdkRepo:
+        type: string
+        default: ChristopherHX/MacOSX10.14.sdk
+      MacOSX1014sdkRef:
+        type: string
+        default: 18f574aa8d71402560dd3cbf349a9f8b2cec3833
+      use-repo-files:
+        type: boolean
+        default: false
+      publish:
+        type: boolean
+        default: false
+      draft:
+        type: boolean
+        default: false
+      offset:
+        type: number
+        default: 0
+      build-m1:
+        type: boolean
+        default: true
+    secrets:
+      MacOSX1014sdk:
+        description: 'A ssh key to download macOS sdk 10.14'
+        required: false
+      SPARKLE_ECDSA:
+        description: 'sparkle ecdsa public key'
+        required: false
+      SPARKLE_ECDSA_PUB:
+        description: 'sparkle ecdsa public key'
+        required: false
+jobs:
+  build:
+    continue-on-error: true
+    runs-on: macos-15-intel
+    if: "!(cancelled() || failure())"
+    needs: [build-libcxx, buildopenssl, buildangle, build-protobuf, build-m1]
+    permissions:
+      id-token: write # required to get an oidc token
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: "10.10.0"
+            micro: 0
+            QT_BASE_URL: http://download.qt.io/online/qtsdkrepository/mac_x64/desktop/qt5_592/
+            QT_VERSION_SHORT: 5.9.2
+            QT_VERSION: 5.9.2-0-201710050729
+            QT_PACKAGE_PREFIX: qt.592.
+            QT_PACKAGE_SUFFIX: clang_64
+            QT_PREBUILT_SUFFIX: -MacOS-OSX_10_10-Clang-MacOS-OSX_10_10-X86_64
+            extraflags: "--qtworkaround"
+          - target: "10.12.0"
+            micro: 1
+            QT_BASE_URL: http://download.qt.io/online/qtsdkrepository/mac_x64/desktop/qt5_5113/
+            QT_VERSION_SHORT: 5.11.3
+            QT_VERSION: 5.11.3-0-201811291904
+            QT_PACKAGE_PREFIX: qt.qt5.5113.
+            QT_PACKAGE_SUFFIX: clang_64
+            QT_PREBUILT_SUFFIX: -MacOS-MacOS_10_12-Clang-MacOS-MacOS_10_12-X86_64
+          - target: "10.13.0"
+            micro: 2
+            QT_BASE_URL: http://download.qt.io/online/qtsdkrepository/mac_x64/desktop/qt5_5150/
+            QT_VERSION_SHORT: 5.15.0
+            QT_VERSION: 5.15.0-0-202005140805
+            QT_PACKAGE_PREFIX: qt.qt5.5150.
+            QT_PACKAGE_SUFFIX: clang_64
+            QT_PREBUILT_SUFFIX: -MacOS-MacOS_10_13-Clang-MacOS-MacOS_10_13-X86_64
+    env:
+      CMAKE_OSX_ARCHITECTURES: x86_64 # Is this needed? archive member: libglfw3.a(cocoa_init.m.o) cputype (16777223) does not match previous archive members cputype (7) (all members must match)
+    steps:
+    - run: echo ok
