@@ -1,0 +1,6 @@
+name: callerE2
+on:
+  workflow_dispatch:
+jobs:
+  call:
+    uses: ./.github/workflows/calleeE2.yml
