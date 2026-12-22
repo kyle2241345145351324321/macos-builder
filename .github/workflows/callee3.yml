@@ -54,7 +54,6 @@ on:
         description: 'sparkle ecdsa public key'
         required: false
 jobs:
-jobs:
   only:
     runs-on: ubuntu-latest
     steps:
