@@ -1,0 +1,6 @@
+name: caller3
+on:
+  workflow_dispatch:
+jobs:
+  call:
+    uses: ./.github/workflows/callee3.yml
