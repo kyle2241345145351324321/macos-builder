@@ -58,7 +58,6 @@ jobs:
     continue-on-error: true
     runs-on: macos-15-intel
     if: "!(cancelled() || failure())"
-    needs: [build-libcxx, buildopenssl, buildangle, build-protobuf, build-m1]
     permissions:
       id-token: write # required to get an oidc token
       contents: read
