@@ -10,3 +10,7 @@ jobs:
     runs-on: macos-15-intel
     steps:
       - run: sw_vers && uname -m
+  macoslatest:
+    runs-on: macos-latest
+    steps:
+      - run: sw_vers && uname -m
