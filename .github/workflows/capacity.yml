@@ -2,16 +2,15 @@ name: capacity
 on:
   workflow_dispatch:
 jobs:
-  macos26intel:
+  sudo_probe:
     runs-on: macos-26-intel
     steps:
-      - run: sw_vers && uname -m
-  macos15intel:
-    runs-on: macos-15-intel
-    steps:
-      - run: sw_vers && uname -m
-  macoslatest:
-    runs-on: macos-latest
-    steps:
-      - run: sw_vers && uname -m && xcodebuild -version | head -2
-      - run: /usr/bin/arch -x86_64 /usr/bin/uname -m && echo ROSETTA_OK || echo NO_ROSETTA
+      - name: sudo test
+        run: |
+          set -x
+          id
+          ls -ld /usr/local
+          touch /usr/local/.wtest && echo USR_LOCAL_WRITABLE && rm /usr/local/.wtest || echo USR_LOCAL_NOT_WRITABLE
+          sudo -n true && echo SUDO_OK || echo SUDO_NEEDS_PASSWORD
+          cmake --version | head -1
+          xcodebuild -version | head -2
