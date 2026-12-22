@@ -9,6 +9,9 @@ on:
         - build
         - draft
         - release
+      deps:
+        type: boolean
+        default: false
 jobs:
   read-repo-files:
     runs-on: ubuntu-latest
@@ -29,6 +32,7 @@ jobs:
       use-repo-files: true
       offset: 400
       build-m1: false
+      deps: ${{ inputs.deps }}
       draft: ${{ github.event_name == 'workflow_dispatch' && inputs.type == 'draft' }}
       mcpelauncher-ref: ${{ needs.read-repo-files.outputs.mcpelauncher-ref || 'ng' }}
     secrets: inherit

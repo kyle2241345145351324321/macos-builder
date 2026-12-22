@@ -43,6 +43,9 @@ on:
       build-m1:
         type: boolean
         default: true
+      deps:
+        type: boolean
+        default: true
     secrets:
       MacOSX1014sdk:
         description: 'A ssh key to download macOS sdk 10.14'
@@ -56,6 +59,7 @@ on:
 jobs:
   build-libcxx32:
     runs-on: macos-26-intel
+    if: inputs.deps
     steps:
     #- name: Select Xcode
     #  run: sudo xcode-select -switch /Applications/Xcode_14.2.app
@@ -97,6 +101,7 @@ jobs:
         make -j8 cxx cxxabi
   build-libcxx64:
     runs-on: macos-26-intel
+    if: inputs.deps
     steps:
     - name: Check Cache libcxx64
       id: libcxx64-llvm
@@ -136,6 +141,7 @@ jobs:
         make -j8 cxx cxxabi
   build-libcxx:
     runs-on: macos-26-intel
+    if: inputs.deps
     needs: [build-libcxx32,build-libcxx64]
     steps:
     - name: Check libcxx
@@ -185,6 +191,7 @@ jobs:
         install_name_tool -rpath @loader_path/../lib @loader_path/../Frameworks libc++abi.dylib
   buildopenssl32:
     runs-on: macos-26-intel
+    if: inputs.deps
     steps:
     - name: Check for openssl
       id: cache-openssl32
@@ -239,6 +246,7 @@ jobs:
         sudo make install_sw -j8
   buildopenssl64:
     runs-on: macos-26-intel
+    if: inputs.deps
     steps:
     - name: Check for openssl
       id: cache-openssl64
@@ -292,6 +300,7 @@ jobs:
         sudo make install_sw -j8
   buildopenssl:
     runs-on: macos-26-intel
+    if: inputs.deps
     needs: [buildopenssl32, buildopenssl64]
     steps:
     - name: Check openssl
@@ -337,6 +346,7 @@ jobs:
         install_name_tool -id @rpath/libcrypto.dylib -add_rpath @loader_path/../Frameworks libcrypto.dylib
   buildangle:
     runs-on: macos-26-intel
+    if: inputs.deps
     # needs: [buildangle32, buildangle64]
     steps:
     - name: Check angle
@@ -383,6 +393,7 @@ jobs:
       if: steps.angle.outputs.cache-hit != 'true'
   build-protobuf:
     runs-on: macos-26-intel
+    if: inputs.deps
     steps:
     - uses: actions/cache/restore@v4
       id: cache
@@ -424,10 +435,10 @@ jobs:
       mcpelauncher-manifest-ref: ${{ inputs.mcpelauncher-ref }}
       submodule-refs: ${{ inputs.submodule-refs }}
   build:
+    # Dependencies are restored from caches. Dispatch with deps=true first if caches are cold.
     continue-on-error: true
     runs-on: macos-26-intel
     if: "!(cancelled() || failure())"
-    needs: [build-libcxx, buildopenssl, buildangle, build-protobuf]
     strategy:
       fail-fast: false
       matrix:
