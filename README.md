@@ -1,3 +1,5 @@
+> **Fork note (BedrockOnMac12):** this fork builds an Intel x86_64 DMG for macOS 12+ (tested on macOS 12.7.6, MacBook Air 2017). It drops the arm64 jobs, uses the runner's current SDK and system libc++, skips the 32-bit client, and targets macOS 12.0. See the project-level README next to the built DMG for limitations (Google Play licence required).
+
 > [!WARNING]
 >  This CI scripts are out of order as the intel dmg is no longer being built
 

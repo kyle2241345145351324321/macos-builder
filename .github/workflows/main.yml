@@ -443,8 +443,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # BedrockOnMac12: Intel-only build targeting macOS 10.13+ (works on macOS 12)
-          - target: "10.13.0"
+          # BedrockOnMac12: Intel-only build targeting macOS 12+
+          - target: "12.0"
             micro: 2
             QT_BASE_URL: http://download.qt.io/online/qtsdkrepository/mac_x64/desktop/qt5_5150/
             QT_VERSION_SHORT: 5.15.0
@@ -454,7 +454,7 @@ jobs:
             QT_PREBUILT_SUFFIX: -MacOS-MacOS_10_13-Clang-MacOS-MacOS_10_13-X86_64
     env:
       CMAKE_OSX_ARCHITECTURES: x86_64 # Is this needed? archive member: libglfw3.a(cocoa_init.m.o) cputype (16777223) does not match previous archive members cputype (7) (all members must match)
-      MACOSX_DEPLOYMENT_TARGET: 10.13.0
+      MACOSX_DEPLOYMENT_TARGET: 12.0
     steps:
     #- name: Select Xcode
     #  run: sudo xcode-select -switch /Applications/Xcode_14.2.app
