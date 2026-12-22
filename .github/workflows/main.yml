@@ -384,60 +384,33 @@ jobs:
   build-protobuf:
     runs-on: macos-26-intel
     steps:
-    #- name: Select Xcode
-    #  run: sudo xcode-select -switch /Applications/Xcode_14.2.app
     - uses: actions/cache/restore@v4
       id: cache
       with:
         path: protobuf-build
         key: protobuf-macos-x64
         lookup-only: true
-    - uses: actions/checkout@v3
-      if: env.HAVE_SECRET && steps.cache.outputs.cache-hit != 'true'
-      with:
-        repository: ${{ inputs.MacOSX1014sdkRepo}}
-        ref: ${{ inputs.MacOSX1014sdkRef }}
-        ssh-key: ${{ secrets.MacOSX1014sdk }}
-        path: MacOSX10.14.sdk
-      env:
-        HAVE_SECRET: ${{ secrets.MacOSX1014sdk && '1' || '' }}
-    - uses: actions/checkout@v1
-      if: env.MISSING_SECRET && steps.cache.outputs.cache-hit != 'true'
-      with:
-        repository: phracker/MacOSX-SDKs
-        ref: refs/heads/master
-      env:
-        MISSING_SECRET: ${{ !secrets.MacOSX1014sdk && '1' || '' }}
-    - name: Update env
-      if: steps.cache.outputs.cache-hit != 'true'
-      run: |
-        echo MACOSX_DEPLOYMENT_TARGET=10.10.0 > $GITHUB_ENV
-        echo SDKROOT=${{ github.workspace }}/${{ secrets.MacOSX1014sdk && 'MacOSX10.14.sdk' || '../MacOSX-SDKs/MacOSX10.13.sdk' }} >> $GITHUB_ENV
-    - name: Prepare Legacy sdk
-      if: steps.cache.outputs.cache-hit != 'true'
-      run: |
-        cd "$SDKROOT/usr/include"
-        ln -s "$(xcrun --sdk macosx --show-sdk-path)/usr/include/c++" c++
-    - name: Install brew dependencies
-      if: steps.cache.outputs.cache-hit != 'true'
-      run: |
-        brew install autoconf || :
-        brew install automake || :
-        brew install libtool || :
     - name: Get Source Protobuf
       if: steps.cache.outputs.cache-hit != 'true'
       run: |
         git clone https://github.com/protocolbuffers/protobuf.git -b 21.x protobuf
         git -C protobuf submodule update --init --recursive
+    # BedrockOnMac12: build protobuf with CMake and the runner's current SDK.
+    # The upstream autotools build failed on Xcode 26 ("g++ supports C++11 features ... no")
+    # because of the legacy macOS 10.13 SDK's libc++ headers.
     - name: Build Protobuf
       if: steps.cache.outputs.cache-hit != 'true'
       run: |
-        mkdir -p "$GITHUB_WORKSPACE/protobuf-build"
-        ./autogen.sh
-        ./configure --prefix="$GITHUB_WORKSPACE/protobuf-build"
-        make -j8
-        make install -j8
-      working-directory: protobuf
+        cmake -S protobuf -B protobuf-build-dir \
+          -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+          -DCMAKE_BUILD_TYPE=Release \
+          -DCMAKE_INSTALL_PREFIX="$GITHUB_WORKSPACE/protobuf-build" \
+          -DCMAKE_OSX_ARCHITECTURES=x86_64 \
+          -DCMAKE_OSX_DEPLOYMENT_TARGET=10.13 \
+          -Dprotobuf_BUILD_TESTS=OFF \
+          -Dprotobuf_BUILD_SHARED_LIBS=ON
+        cmake --build protobuf-build-dir --parallel 8
+        cmake --install protobuf-build-dir
     - uses: actions/cache/save@v4
       if: steps.cache.outputs.cache-hit != 'true'
       with:
