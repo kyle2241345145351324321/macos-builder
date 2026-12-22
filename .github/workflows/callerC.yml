@@ -1,0 +1,6 @@
+name: callerC
+on:
+  workflow_dispatch:
+jobs:
+  call:
+    uses: ./.github/workflows/calleeC.yml
