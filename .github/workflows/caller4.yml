@@ -1,6 +1,0 @@
-name: caller4
-on:
-  workflow_dispatch:
-jobs:
-  call:
-    uses: ./.github/workflows/m1.yml

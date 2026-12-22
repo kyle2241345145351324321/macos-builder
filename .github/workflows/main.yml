@@ -454,31 +454,12 @@ jobs:
     continue-on-error: true
     runs-on: macos-15-intel
     if: "!(cancelled() || failure())"
-    needs: [build-libcxx, buildopenssl, buildangle, build-protobuf, build-m1]
-    permissions:
-      id-token: write # required to get an oidc token
-      contents: read
+    needs: [build-libcxx, buildopenssl, buildangle, build-protobuf]
     strategy:
       fail-fast: false
       matrix:
         include:
-          - target: "10.10.0"
-            micro: 0
-            QT_BASE_URL: http://download.qt.io/online/qtsdkrepository/mac_x64/desktop/qt5_592/
-            QT_VERSION_SHORT: 5.9.2
-            QT_VERSION: 5.9.2-0-201710050729
-            QT_PACKAGE_PREFIX: qt.592.
-            QT_PACKAGE_SUFFIX: clang_64
-            QT_PREBUILT_SUFFIX: -MacOS-OSX_10_10-Clang-MacOS-OSX_10_10-X86_64
-            extraflags: "--qtworkaround"
-          - target: "10.12.0"
-            micro: 1
-            QT_BASE_URL: http://download.qt.io/online/qtsdkrepository/mac_x64/desktop/qt5_5113/
-            QT_VERSION_SHORT: 5.11.3
-            QT_VERSION: 5.11.3-0-201811291904
-            QT_PACKAGE_PREFIX: qt.qt5.5113.
-            QT_PACKAGE_SUFFIX: clang_64
-            QT_PREBUILT_SUFFIX: -MacOS-MacOS_10_12-Clang-MacOS-MacOS_10_12-X86_64
+          # BedrockOnMac12: Intel-only build targeting macOS 10.13+ (works on macOS 12)
           - target: "10.13.0"
             micro: 2
             QT_BASE_URL: http://download.qt.io/online/qtsdkrepository/mac_x64/desktop/qt5_5150/
@@ -500,13 +481,11 @@ jobs:
           core.setOutput("owner", context.repo.owner);
           core.setOutput("repo", context.repo.repo);
           core.setOutput("build-number", "" + (${{ github.run_number }} + ${{ inputs.offset }}));
-    - uses: ChristopherHX/oidc@f8f35d97bc37ffbe779bb3ab8453920fedf6fb37
-      id: oidc
-      continue-on-error: true
+    # BedrockOnMac12: OIDC action removed (fork builds cannot request id-token in a reusable workflow)
     - uses: actions/checkout@v3
       with:
-        repository: ${{ steps.oidc.outputs.job_workflow_repo_name_and_owner || inputs.submodule-refs && 'minecraft-linux/macos-builder' || github.repository }}
-        ref: ${{ steps.oidc.outputs.job_workflow_repo_ref || inputs.submodule-refs && 'main' || github.sha || github.ref }}
+        repository: ${{ inputs.submodule-refs && 'minecraft-linux/macos-builder' || github.repository }}
+        ref: ${{ inputs.submodule-refs && 'main' || github.sha || github.ref }}
     - name: Sync Submodule Sources
       if: ${{ !inputs.use-repo-files && inputs.submodule-refs }}
       uses: actions/github-script@v7

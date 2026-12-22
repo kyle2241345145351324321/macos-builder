@@ -1,6 +1,0 @@
-name: callerD
-on:
-  workflow_dispatch:
-jobs:
-  call:
-    uses: ./.github/workflows/calleeD.yml

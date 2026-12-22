@@ -1,6 +1,0 @@
-name: callerE4
-on:
-  workflow_dispatch:
-jobs:
-  call:
-    uses: ./.github/workflows/calleeE4.yml
