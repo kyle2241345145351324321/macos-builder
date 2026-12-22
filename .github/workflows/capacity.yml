@@ -13,4 +13,5 @@ jobs:
   macoslatest:
     runs-on: macos-latest
     steps:
-      - run: sw_vers && uname -m
+      - run: sw_vers && uname -m && xcodebuild -version | head -2
+      - run: /usr/bin/arch -x86_64 /usr/bin/uname -m && echo ROSETTA_OK || echo NO_ROSETTA
