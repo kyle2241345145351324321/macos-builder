@@ -1,0 +1,164 @@
+on:
+  workflow_call:
+    inputs:
+      submodule-refs:
+        type: string
+        default: "[]"
+      mcpelauncher-repo:
+        type: string
+        default: https://github.com/minecraft-linux/mcpelauncher-manifest
+      mcpelauncher-ref:
+        type: string
+        default: ${{ github.repository == 'minecraft-linux/mcpelauncher-manifest' && (github.sha || github.ref) || 'ng' }}
+      mcpelauncher-ui-repo:
+        type: string
+        default: https://github.com/minecraft-linux/mcpelauncher-ui-manifest
+      mcpelauncher-ui-ref:
+        type: string
+        default: ${{ github.repository == 'minecraft-linux/mcpelauncher-ui-manifest' && (github.sha || github.ref) || 'ng' }}
+      msa-repo:
+        type: string
+        default: https://github.com/minecraft-linux/msa-manifest
+      msa-ref:
+        type: string
+        default: ${{ github.repository == 'minecraft-linux/msa-manifest' && (github.sha || github.ref) || 'master' }}
+      MacOSX1014sdkRepo:
+        type: string
+        default: ChristopherHX/MacOSX10.14.sdk
+      MacOSX1014sdkRef:
+        type: string
+        default: 18f574aa8d71402560dd3cbf349a9f8b2cec3833
+      use-repo-files:
+        type: boolean
+        default: false
+      publish:
+        type: boolean
+        default: false
+      draft:
+        type: boolean
+        default: false
+      offset:
+        type: number
+        default: 0
+      build-m1:
+        type: boolean
+        default: true
+    secrets:
+      MacOSX1014sdk:
+        description: 'A ssh key to download macOS sdk 10.14'
+        required: false
+      SPARKLE_ECDSA:
+        description: 'sparkle ecdsa public key'
+        required: false
+      SPARKLE_ECDSA_PUB:
+        description: 'sparkle ecdsa public key'
+        required: false
+jobs:
+  buildangle:
+    runs-on: macos-15-intel
+    # needs: [buildangle32, buildangle64]
+    steps:
+    - name: Check angle
+      id: angle
+      uses: ChristopherHX/check-cache@main
+      env:
+        cache-name: cache-angle-3
+      with:
+        path: source/osx-angle-ci/artifacts
+        key: ${{ runner.os }}-build-${{ env.cache-name }}
+    - name: Cache angle
+      if: steps.angle.outputs.cache-hit != 'true'
+      uses: actions/cache@v4
+      env:
+        cache-name: cache-angle-3
+      with:
+        path: source/osx-angle-ci/artifacts
+        key: ${{ runner.os }}-build-${{ env.cache-name }}
+    # See https://github.com/minecraft-linux/macos-builder/commit/2588136caaad8c993f3912d981dab13b9846360e for building it
+    # python2 now runs via python3 in macOS hosted runners
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.x'
+        architecture: 'x64'
+      if: steps.angle.outputs.cache-hit != 'true'
+    - run: |
+        mkdir -p source/osx-angle-ci/artifacts
+      if: steps.angle.outputs.cache-hit != 'true'
+    - run: |
+        from subprocess import check_call as call
+        import shutil
+        from os import path
+        DMG_MOUNT_PATH = '/Volumes/Minecraft Bedrock Launcher/'
+        DMG_FILE = 'Minecraft Bedrock Launcher.dmg'
+        call(['curl', '-sL', '-o', DMG_FILE, 'https://github.com/minecraft-linux/macos-builder/releases/download/v0.12.2-448/Minecraft_Bedrock_Launcher_v0.12.2-macOS-x86_64-0.2.448_macOS_10.13.0.dmg'])
+        call(['hdiutil', 'attach', '-noautoopen', '-mountpoint', DMG_MOUNT_PATH, '-quiet', DMG_FILE])
+        shutil.copy2(path.join(DMG_MOUNT_PATH, 'Minecraft Bedrock Launcher.app', 'Contents', 'Frameworks', 'libEGL.dylib'), './source/osx-angle-ci/artifacts/libEGL.dylib', follow_symlinks = True)
+        shutil.copy2(path.join(DMG_MOUNT_PATH, 'Minecraft Bedrock Launcher.app', 'Contents', 'Frameworks', 'libGLESv2.dylib'), './source/osx-angle-ci/artifacts/libGLESv2.dylib', follow_symlinks = True)
+      shell: python
+      if: steps.angle.outputs.cache-hit != 'true'
+    - run: |
+        lipo -remove arm64 ./source/osx-angle-ci/artifacts/libEGL.dylib -output ./source/osx-angle-ci/artifacts/libEGL.dylib
+        lipo -remove arm64 ./source/osx-angle-ci/artifacts/libGLESv2.dylib -output ./source/osx-angle-ci/artifacts/libGLESv2.dylib
+      if: steps.angle.outputs.cache-hit != 'true'
+  build-protobuf:
+    runs-on: macos-15-intel
+    steps:
+    #- name: Select Xcode
+    #  run: sudo xcode-select -switch /Applications/Xcode_14.2.app
+    - uses: actions/cache/restore@v4
+      id: cache
+      with:
+        path: protobuf-build
+        key: protobuf-macos-x64
+        lookup-only: true
+    - uses: actions/checkout@v3
+      if: env.HAVE_SECRET && steps.cache.outputs.cache-hit != 'true'
+      with:
+        repository: ${{ inputs.MacOSX1014sdkRepo}}
+        ref: ${{ inputs.MacOSX1014sdkRef }}
+        ssh-key: ${{ secrets.MacOSX1014sdk }}
+        path: MacOSX10.14.sdk
+      env:
+        HAVE_SECRET: ${{ secrets.MacOSX1014sdk && '1' || '' }}
+    - uses: actions/checkout@v1
+      if: env.MISSING_SECRET && steps.cache.outputs.cache-hit != 'true'
+      with:
+        repository: phracker/MacOSX-SDKs
+        ref: refs/heads/master
+      env:
+        MISSING_SECRET: ${{ !secrets.MacOSX1014sdk && '1' || '' }}
+    - name: Update env
+      if: steps.cache.outputs.cache-hit != 'true'
+      run: |
+        echo MACOSX_DEPLOYMENT_TARGET=10.10.0 > $GITHUB_ENV
+        echo SDKROOT=${{ github.workspace }}/${{ secrets.MacOSX1014sdk && 'MacOSX10.14.sdk' || '../MacOSX-SDKs/MacOSX10.13.sdk' }} >> $GITHUB_ENV
+    - name: Prepare Legacy sdk
+      if: steps.cache.outputs.cache-hit != 'true'
+      run: |
+        cd "$SDKROOT/usr/include"
+        ln -s "$(xcrun --sdk macosx --show-sdk-path)/usr/include/c++" c++
+    - name: Install brew dependencies
+      if: steps.cache.outputs.cache-hit != 'true'
+      run: |
+        brew install autoconf || :
+        brew install automake || :
+        brew install libtool || :
+    - name: Get Source Protobuf
+      if: steps.cache.outputs.cache-hit != 'true'
+      run: |
+        git clone https://github.com/protocolbuffers/protobuf.git -b 21.x protobuf
+        git -C protobuf submodule update --init --recursive
+    - name: Build Protobuf
+      if: steps.cache.outputs.cache-hit != 'true'
+      run: |
+        mkdir -p "$GITHUB_WORKSPACE/protobuf-build"
+        ./autogen.sh
+        ./configure --prefix="$GITHUB_WORKSPACE/protobuf-build"
+        make -j8
+        make install -j8
+      working-directory: protobuf
+    - uses: actions/cache/save@v4
+      if: steps.cache.outputs.cache-hit != 'true'
+      with:
+        path: protobuf-build
+        key: protobuf-macos-x64
