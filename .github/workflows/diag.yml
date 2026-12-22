@@ -1,0 +1,14 @@
+name: diag
+on:
+  workflow_dispatch:
+jobs:
+  intel:
+    runs-on: macos-15-intel
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - run: uname -a
+  trigger:
+    needs: intel
+    uses: ./.github/workflows/diag-callee.yml
